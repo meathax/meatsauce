@@ -196,8 +196,11 @@ reg  [7:0] fg_p0, fg_p1, fg_p2;
 wire [10:0] fg_code = is_prosport ? {1'b0, fg_hi[1:0], fg_lo}
                                   : {fg_hi[2:0], fg_lo};
 wire  [1:0] fg_pal  = fg_hi[5:4];
-wire  [2:0] fg_py   = flip ? (3'd7 - fy[2:0]) : fy[2:0];
-wire  [2:0] fg_px   = flip ? (3'd7 - fx[2:0]) : fx[2:0];
+// fx/fy are already the flipped scan coordinates, so they select the flipped
+// pixel inside the tile too. Flipping fg_px/fg_py a second time left the FG
+// glyphs unmirrored when flip was set.
+wire  [2:0] fg_py   = fy[2:0];
+wire  [2:0] fg_px   = fx[2:0];
 wire [14:0] pro_gfx_base = (io_ram0_render[5:4] == 2'd1) ? 15'h2000 :
                             (io_ram0_render[5:4] == 2'd2) ? 15'h0000 : 15'h4000;
 wire [14:0] fg_local_addr = {1'b0, fg_code, fg_py}; // code*8 + py
