@@ -146,8 +146,12 @@ module a74_video_renderer (
 
         // scrolly = -byte0. The 8-bit arithmetic is intentionally modulo
         // 256, as are MAME's tile origins and the horizontal wrap copy.
+        // Flip: board draws sy = 248 - (8*row - scroll) with the tile flipped,
+        // so the tilemap source line is 255 - y + scroll (tile row AND line
+        // inside the tile both mirror). The old form mirrored only the line
+        // inside each tile, leaving the playfield mirrored on screen.
         if (render_flip)
-            background_y_calc = render_y[7:0] - 8'd248 + (8'd0 - current_scroll[7:0]);
+            background_y_calc = 8'd255 - render_y[7:0] + current_scroll[7:0];
         else
             background_y_calc = render_y[7:0] - (8'd0 - current_scroll[7:0]);
 
@@ -156,10 +160,7 @@ module a74_video_renderer (
         map_entry_calc = {map_entry_hi_q,map_entry_lo_q};
         background_code_calc = {map_entry_calc[11:8], map_entry_calc[7:0]};
         background_color_calc = map_entry_calc[15:12];
-        if (render_flip)
-            background_source_y_calc = 3'd7 - background_y_calc[2:0];
-        else
-            background_source_y_calc = background_y_calc[2:0];
+        background_source_y_calc = background_y_calc[2:0];
     end
 
     wire signed [10:0] sprite_y_origin_raw =
