@@ -664,7 +664,7 @@ module suna8_main_memory
                             if (((protection_val & 8'hfc) == 8'h88) ||
                                 ((protection_val & 8'hfc) == 8'h8c))
                                 palette_bank <= cpu_dout[0];
-                            if ((protection_val & 8'h1f) == 8'h1c)
+                            if ((protection_val & 8'h1e) == 8'h1c)   // bit 0 is the Flip Screen bit, not part of the select
                                 brickzn_opcode_toggle <= ~brickzn_opcode_toggle;
                             if ((protection_val & 8'hfc) == 8'h04) begin
                                 start_led_state <= cpu_dout[1:0];
