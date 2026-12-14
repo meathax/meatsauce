@@ -412,19 +412,10 @@ module suna8_sprite_render
     assign tile_origin_y = text_mode ? ({4'd0, text_y_eff} + tile_y_px)
                                      : ({4'd0, sprite_y} + tile_y_px);
     assign tile_origin_y8 = tile_origin_y[7:0];
-    // Flip Screen mirrors each 8x8 tile's position with the constants MAME
-    // derives from the full raster: max_x = width-8 = 376, max_y =
-    // height-8 = 256 (suna8_v.cpp:179-180, 353-357, 444-448), applied to
-    // the tile origin after the offset and, for Y, after the & 0xff wrap.
-    // With a 256-wide visible area this pushes everything whose unflipped
-    // X is below 121 off the right edge, which is exactly what MAME shows
-    // for the flipped self-test screen (R052: only a bottom-right fragment
-    // survives) and is the reference this core is checked against. This
-    // is MAME's model (evidence tier 3), not PCB-measured behaviour: a
-    // cocktail-mode board capture may still show that the real hardware
-    // mirrors within the visible 256x224 window instead (INFERRED, W25).
+    // Flip Screen mirrors each 8x8 tile within the visible window (X 0-255,
+    // Y 16-239), so both constants are 256-8 = 248.
     // Within-tile mirroring is handled by tile_flip_*_eff.
-    assign px_screen_x_wide = (flip_screen ? (13'sd376 - tile_origin_x) : tile_origin_x)
+    assign px_screen_x_wide = (flip_screen ? (13'sd248 - tile_origin_x) : tile_origin_x)
                               + $signed({10'd0, pixel_x});
     // suna8_v.cpp draws each tile at `sy = (y + ty*8) & 0xff` -- the tile
     // origin is wrapped mod 256 BEFORE the pixel row is added and before
@@ -439,8 +430,8 @@ module suna8_sprite_render
     // whose origin then exceeds 255 stopped wrapping back into view and
     // failed the [16,240) bounds check outright, taking the whole
     // background with it. flip_screen already used tile_origin_y8
-    // correctly (256 - tile_origin_y8); the unflipped branch now matches.
-    assign px_screen_y_wide = (flip_screen ? (12'd256 - {4'd0, tile_origin_y8}) : {4'd0, tile_origin_y8})
+    // correctly (248 - tile_origin_y8); the unflipped branch now matches.
+    assign px_screen_y_wide = (flip_screen ? (12'd248 - {4'd0, tile_origin_y8}) : {4'd0, tile_origin_y8})
                               + {9'd0, pixel_y};
     assign px_screen_x9 = px_screen_x_wide[8:0];
     // px_screen_y_wide is in suna8_v.cpp's own sy coordinate space -- the
@@ -476,11 +467,11 @@ module suna8_sprite_render
     logic signed [12:0] tile_base_x;
     logic [11:0] tile_base_y;
     logic tile_visible;
-    assign tile_base_x = flip_screen ? (13'sd376 - tile_origin_x) : tile_origin_x;
+    assign tile_base_x = flip_screen ? (13'sd248 - tile_origin_x) : tile_origin_x;
     // Same wrapped-origin fix as px_screen_y_wide above: this pre-check
     // must agree with the pixel math it is gating, or a wrapped-visible
     // tile gets skipped here before ST_WRITE ever runs.
-    assign tile_base_y = flip_screen ? (12'd256 - {4'd0, tile_origin_y8}) : {4'd0, tile_origin_y8};
+    assign tile_base_y = flip_screen ? (12'd248 - {4'd0, tile_origin_y8}) : {4'd0, tile_origin_y8};
     assign tile_visible = ((tile_base_x + 13'sd7) >= 13'sd0) && (tile_base_x < 13'sd256) &&
                           ((tile_base_y + 12'd7) >= 12'd16) && (tile_base_y < 12'd240);
 `ifdef VERILATOR
