@@ -369,13 +369,17 @@ begin
         ram_addr<=0; base_io_addr<=0; data_addr<=0; buffer_addr<=0;
         ram_write<=0; dump_write<=0; buffer_write<=0; pause_cpu<=0; ioctl_upload_req<=0;
         compare_length<=0; compare_nonzero<=0; compare_changed<=0; dump_dirty<=0; change_mask<=0;
-    end else if (reset) begin
+    end else begin
+    if (reset) begin
         // Abort every in-flight operation; keep configuration and saved data.
         ready_epoch<=0; reset_last<=1; state<=SM_STOPPED; next_state<=SM_STOPPED;
         wait_timer<=0; checking_scores<=0; reading_scores<=0; writing_scores<=0;
         extracting_dump<=0; restoring_dump<=0; pause_cpu<=0; ram_write<=0;
         dump_write<=0; buffer_write<=0; ioctl_upload_req<=0;
-    end else if (enable) begin
+    end
+    // Main holds the core in reset while it sends the table and the saved scores,
+    // so downloads are followed during reset too.
+    if (reset || enable) begin
 
 	if (downloading_config)
 	begin
@@ -427,7 +431,7 @@ begin
 	end
 
 	// If we have a valid configuration then enable the hiscore system
-	if(downloaded_config)
+	if(downloaded_config && !reset)
 	begin
 	
 		// Check for end of core reset to initialise state machine for restore
@@ -827,6 +831,7 @@ begin
 			end
 		end
 	end
+end
 end
 end
 
